@@ -1,0 +1,291 @@
+code = r'''-- NANTACHAI HUB | Navy UI
+-- UI template only: buttons are visual demo toggles, not game automation.
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local parent = (gethui and gethui()) or player:WaitForChild("PlayerGui")
+
+local old = parent:FindFirstChild("NANTACHAI_HUB")
+if old then old:Destroy() end
+
+local C = {
+    bg = Color3.fromRGB(12, 18, 39),
+    header = Color3.fromRGB(25, 35, 68),
+    panel = Color3.fromRGB(20, 28, 53),
+    button = Color3.fromRGB(42, 59, 101),
+    buttonHover = Color3.fromRGB(54, 76, 126),
+    text = Color3.fromRGB(235, 241, 255),
+    muted = Color3.fromRGB(166, 183, 218),
+    blue = Color3.fromRGB(76, 166, 255),
+    red = Color3.fromRGB(181, 54, 82),
+    green = Color3.fromRGB(42, 190, 133),
+}
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "NANTACHAI_HUB"
+gui.ResetOnSpawn = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = parent
+
+local function corner(obj, radius)
+    local u = Instance.new("UICorner")
+    u.CornerRadius = UDim.new(0, radius)
+    u.Parent = obj
+    return u
+end
+
+local function stroke(obj, color, thickness)
+    local s = Instance.new("UIStroke")
+    s.Color = color
+    s.Thickness = thickness or 1
+    s.Parent = obj
+    return s
+end
+
+local function label(parentObj, text, size, position, fontSize, color, font)
+    local l = Instance.new("TextLabel")
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.Size = size
+    l.Position = position
+    l.Font = font or Enum.Font.Gotham
+    l.TextSize = fontSize or 16
+    l.TextColor3 = color or C.text
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextYAlignment = Enum.TextYAlignment.Center
+    l.Parent = parentObj
+    return l
+end
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.new(0.78, 0, 0.78, 0)
+main.Position = UDim2.new(0.11, 0, 0.11, 0)
+main.BackgroundColor3 = C.bg
+main.BorderSizePixel = 0
+main.Parent = gui
+corner(main, 24)
+stroke(main, C.blue, 2)
+
+local sizeConstraint = Instance.new("UISizeConstraint")
+sizeConstraint.MinSize = Vector2.new(330, 300)
+sizeConstraint.MaxSize = Vector2.new(900, 650)
+sizeConstraint.Parent = main
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 98)
+header.BackgroundColor3 = C.header
+header.BorderSizePixel = 0
+header.Parent = main
+corner(header, 22)
+
+-- Header title
+local title = label(header, "NANTACHAI HUB", UDim2.new(0.48, 0, 1, 0),
+    UDim2.new(0, 30, 0, 0), 25, C.blue, Enum.Font.GothamBold)
+
+-- Center logo badge (replace NC with an image if desired)
+local logo = Instance.new("Frame")
+logo.Size = UDim2.fromOffset(76, 76)
+logo.AnchorPoint = Vector2.new(0.5, 0.5)
+logo.Position = UDim2.new(0.5, 0, 0.5, 0)
+logo.BackgroundColor3 = Color3.fromRGB(9, 19, 43)
+logo.Parent = header
+corner(logo, 50)
+stroke(logo, Color3.fromRGB(25, 116, 230), 2)
+local logoText = label(logo, "NC", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0),
+    24, C.text, Enum.Font.GothamBlack)
+logoText.TextXAlignment = Enum.TextXAlignment.Center
+
+local function headerButton(text, color, xOffset)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(62, 58)
+    b.Position = UDim2.new(1, xOffset, 0, 20)
+    b.BackgroundColor3 = color
+    b.Text = text
+    b.TextColor3 = C.text
+    b.TextSize = 32
+    b.Font = Enum.Font.GothamMedium
+    b.Parent = header
+    corner(b, 16)
+    return b
+end
+
+local minimize = headerButton("—", Color3.fromRGB(57, 77, 132), -146)
+local close = headerButton("×", C.red, -72)
+
+local body = Instance.new("Frame")
+body.BackgroundTransparency = 1
+body.Position = UDim2.new(0, 16, 0, 112)
+body.Size = UDim2.new(1, -32, 1, -128)
+body.Parent = main
+
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0, 240, 1, 0)
+sidebar.BackgroundColor3 = C.panel
+sidebar.BorderSizePixel = 0
+sidebar.Parent = body
+corner(sidebar, 20)
+
+local content = Instance.new("Frame")
+content.Position = UDim2.new(0, 256, 0, 0)
+content.Size = UDim2.new(1, -256, 1, 0)
+content.BackgroundColor3 = C.panel
+content.BorderSizePixel = 0
+content.Parent = body
+corner(content, 20)
+
+local pages = {}
+local selectedTab = nil
+
+local function makePage(name)
+    local page = Instance.new("Frame")
+    page.Name = name
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.Visible = false
+    page.Parent = content
+    pages[name] = page
+    return page
+end
+
+local home = makePage("HOME")
+label(home, "WELCOME TO NANTACHAI HUB", UDim2.new(1, -48, 0, 34),
+    UDim2.new(0, 28, 0, 24), 23, C.text, Enum.Font.GothamBold)
+label(home, "Premium Script Interface", UDim2.new(1, -48, 0, 34),
+    UDim2.new(0, 28, 0, 64), 21, C.text, Enum.Font.GothamBold)
+
+local function demoToggle(parentObj, text, y)
+    local state = false
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -44, 0, 68)
+    b.Position = UDim2.new(0, 22, 0, y)
+    b.BackgroundColor3 = C.button
+    b.BorderSizePixel = 0
+    b.Text = text .. " : OFF"
+    b.TextColor3 = C.text
+    b.TextSize = 18
+    b.Font = Enum.Font.Gotham
+    b.Parent = parentObj
+    corner(b, 16)
+    b.MouseButton1Click:Connect(function()
+        state = not state
+        b.Text = text .. (state and " : ON" or " : OFF")
+        TweenService:Create(b, TweenInfo.new(0.15), {
+            BackgroundColor3 = state and Color3.fromRGB(31, 105, 164) or C.button
+        }):Play()
+    end)
+    return b
+end
+
+demoToggle(home, "Feature 01", 132)
+demoToggle(home, "Feature 02", 218)
+demoToggle(home, "Feature 03", 304)
+
+local farm = makePage("FARM")
+label(farm, "FARM", UDim2.new(1, -48, 0, 38), UDim2.new(0, 28, 0, 24),
+    23, C.text, Enum.Font.GothamBold)
+label(farm, "Your farm controls can be added here.", UDim2.new(1, -48, 0, 32),
+    UDim2.new(0, 28, 0, 68), 16, C.muted)
+
+local settings = makePage("SETTINGS")
+label(settings, "SETTINGS", UDim2.new(1, -48, 0, 38), UDim2.new(0, 28, 0, 24),
+    23, C.text, Enum.Font.GothamBold)
+label(settings, "GUI settings", UDim2.new(1, -48, 0, 30),
+    UDim2.new(0, 28, 0, 68), 17, C.muted)
+
+local function selectTab(name)
+    selectedTab = name
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    for tabName, button in pairs(tabButtons) do
+        button.BackgroundColor3 = tabName == name and Color3.fromRGB(43, 61, 105) or C.button
+    end
+end
+
+tabButtons = {}
+local tabs = {"HOME", "FARM", "SETTINGS"}
+for i, name in ipairs(tabs) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -40, 0, 68)
+    b.Position = UDim2.new(0, 20, 0, 20 + (i - 1) * 86)
+    b.BackgroundColor3 = C.button
+    b.BorderSizePixel = 0
+    b.Text = name
+    b.TextColor3 = C.text
+    b.TextSize = 19
+    b.Font = Enum.Font.Gotham
+    b.Parent = sidebar
+    corner(b, 16)
+    tabButtons[name] = b
+    b.MouseButton1Click:Connect(function()
+        selectTab(name)
+    end)
+end
+selectTab("HOME")
+
+-- Minimize to a small reopen button
+local reopen = Instance.new("TextButton")
+reopen.Size = UDim2.fromOffset(62, 62)
+reopen.Position = UDim2.new(0, 18, 0.5, -31)
+reopen.BackgroundColor3 = Color3.fromRGB(28, 93, 185)
+reopen.Text = "NC"
+reopen.TextColor3 = C.text
+reopen.TextSize = 20
+reopen.Font = Enum.Font.GothamBlack
+reopen.Visible = false
+reopen.Parent = gui
+corner(reopen, 50)
+stroke(reopen, C.blue, 2)
+
+minimize.MouseButton1Click:Connect(function()
+    main.Visible = false
+    reopen.Visible = true
+end)
+reopen.MouseButton1Click:Connect(function()
+    main.Visible = true
+    reopen.Visible = false
+end)
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+-- Drag window by the header (mouse and touch)
+local dragging = false
+local dragInput, dragStart, startPosition
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input == dragInput then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+    end
+end)
+
+print("NANTACHAI HUB UI loaded")
+'''
+path = "/mnt/data/NantachaiHub_UI.lua"
+with open(path, "w", encoding="utf-8") as f:
+    f.write(code)
+print(path)
